@@ -1,4 +1,4 @@
-// Build rồi đẩy web/dist lên nhánh gh-pages (GitHub Pages, tên miền sunsaphia.sg55ssm.com).
+// Build rồi đẩy web/dist lên nhánh gh-pages (GitHub Pages, tên miền trong public/CNAME).
 // Usage (trong web/): npm run deploy
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
