@@ -40,8 +40,15 @@ export const SIDE_META: Record<Side, { label: string; dir: [number, number] }> =
 /* ------------------------------------------------------------------ khu đất */
 export const SITE_W = 2000;
 export const SITE_H = 1576;
-/** pixel ảnh tổng thể trên 1 mét (tòa S3 dài 64,4 m ≈ 316 px) */
-export const SITE_PX_PER_M = 4.9;
+/**
+ * Pixel ảnh tổng thể trên 1 mét. Hiệu chỉnh lại theo ảnh 360° quy hoạch (360.jpg) và số đo thực địa:
+ *  - diện tích khối đế ghi trên bản vẽ dán trong ảnh 360° (Royal 1.445 m², Empire 2.121 m², Park+Waterfront 3.177 m²,
+ *    Liberty 2.010 m²) so với đa giác khối đế đo trên mặt bằng → hệ số dài 1,15–1,17;
+ *  - khoảng cách thật giữa tim đường Trần Hưng Đạo và Ngô Quyền (≈ 323 m, OpenStreetMap) so với mặt bằng → 1,12;
+ *  - nhà thờ An Hải → tim đường Nguyễn Công Trứ (≈ 61 m) → 1,15.
+ * Giá trị cũ 4,9 (suy từ mái tòa S3 trên bản dựng phối cảnh) làm cả khu đất to hơn thật khoảng 15%.
+ */
+export const SITE_PX_PER_M = 5.65;
 export const siteToWorld = (px: number, py: number): [number, number] => [
   (px - SITE_W / 2) / SITE_PX_PER_M,
   (py - SITE_H / 2) / SITE_PX_PER_M,
@@ -325,19 +332,22 @@ export interface ContextTower {
   rot: number;
   floors: number;
 }
-/** Tâm, kích thước, góc xoay đọc từ mái thật trên ảnh nhìn từ trên xuống — không tương tác. */
+/**
+ * Tâm và góc xoay đọc từ mái trên ảnh nhìn từ trên xuống. Kích thước suy từ số căn/tầng (theo sơ đồ căn dán trên
+ * ảnh 360° quy hoạch) với tỉ lệ sàn như tòa S3; số tầng theo nhãn trên ảnh 360° (Tower 2.x / 3.x). Không tương tác.
+ */
 export const CONTEXT: ContextTower[] = [
-  { id: '1', name: 'Liberty', site: tn(1283, 150), size: [22, 56], rot: 0.254, floors: 26 },
-  { id: '2', name: 'Queens', site: tn(938, 212), size: [53, 23], rot: 0.374, floors: 28 },
-  { id: '3', name: 'Times', site: tn(592, 345), size: [20, 47], rot: 0.36, floors: 26 },
-  { id: '4', name: 'Empire', site: tn(265, 350), size: [22, 48], rot: 0, floors: 24 },
-  { id: '6', name: 'Kings', site: tn(1105, 607), size: [53, 23], rot: 0.374, floors: 28 },
-  { id: '7', name: 'Victory', site: tn(1442, 517), size: [21, 54], rot: 0.36, floors: 26 },
-  { id: '8', name: 'Gateway', site: tn(1497, 932), size: [58, 22], rot: 0.337, floors: 26 },
-  { id: '10', name: 'Park', site: tn(331, 962), size: [51, 20], rot: 0, floors: 24 },
-  { id: '11', name: 'Waterfront', site: tn(332, 1248), size: [51, 20], rot: 0, floors: 24 },
-  { id: '13', name: 'Harbor', site: tn(1607, 1200), size: [58, 22], rot: 0.337, floors: 26 },
-  { id: '14', name: 'Peninsula', site: tn(1697, 1472), size: [58, 22], rot: 0.337, floors: 24 },
+  { id: '1', name: 'Liberty', site: tn(1283, 150), size: [21, 46], rot: 0.254, floors: 28 },
+  { id: '2', name: 'Queens', site: tn(938, 212), size: [46, 21], rot: 0.374, floors: 26 },
+  { id: '3', name: 'Times', site: tn(592, 345), size: [20, 44], rot: 0.36, floors: 26 },
+  { id: '4', name: 'Empire', site: tn(265, 350), size: [21, 44.6], rot: 0, floors: 26 },
+  { id: '6', name: 'Kings', site: tn(1105, 607), size: [46, 21], rot: 0.374, floors: 26 },
+  { id: '7', name: 'Victory', site: tn(1442, 517), size: [21, 46], rot: 0.36, floors: 26 },
+  { id: '8', name: 'Gateway', site: tn(1497, 932), size: [52, 21], rot: 0.337, floors: 29 },
+  { id: '10', name: 'Park', site: tn(331, 962), size: [44, 19], rot: 0, floors: 26 },
+  { id: '11', name: 'Waterfront', site: tn(332, 1248), size: [44, 19], rot: 0, floors: 26 },
+  { id: '13', name: 'Harbor', site: tn(1607, 1200), size: [52, 21], rot: 0.337, floors: 29 },
+  { id: '14', name: 'Peninsula', site: tn(1697, 1472), size: [52, 21], rot: 0.337, floors: 29 },
 ];
 
 /* ----------------------------------------------- khối đế (có khối dùng chung cho 2–3 tòa) */
@@ -366,10 +376,13 @@ export const PODIUMS: PodiumBlock[] = [
 
 /* ----------------------------------------------- tiện ích dựng 3D trên mặt bằng */
 export const AMENITY = {
-  /** Grand Central Mall (15) — khối thương mại thấp tầng giữa khu */
-  mall: { poly: tnPoly([[535, 585], [760, 500], [790, 500], [850, 738], [535, 738]]), height: 17 },
-  /** Nhà thờ An Hải (31) — công trình hiện hữu, giữ lại trong khu */
-  church: { center: tn(672, 1035), nave: [11.5, 40] as [number, number], transept: [24, 12] as [number, number], towerAt: tn(672, 1140) },
+  /** Grand Central Mall (15) — ảnh 360° quy hoạch ghi "Commercial & service complex, 07 floors" */
+  mall: { poly: tnPoly([[535, 585], [760, 500], [790, 500], [850, 738], [535, 738]]), height: 31 },
+  /**
+   * Nhà thờ An Hải (31) — công trình hiện hữu. Kích thước theo đường bao thật trên OpenStreetMap:
+   * khối phía Bắc 27 × 23 m, khối phía Nam (mặt tiền) 18 × 26 m; tổng dài 49 m.
+   */
+  church: { center: tn(672, 1035), north: [27, 23] as [number, number], south: [18, 26] as [number, number] },
   /** Bể bơi người lớn (26) + bể trẻ em (25): các elip [tâm x, tâm y, bán kính x, bán kính y] theo pixel khung đo */
   pools: [[1150, 1425, 50, 28], [1245, 1445, 70, 38], [1335, 1470, 48, 32], [1432, 1455, 26, 40]].map(([x, y, rx, ry]) => ({
     c: tn(x, y), r: [rx / 1.059, ry / 1.059] as [number, number],

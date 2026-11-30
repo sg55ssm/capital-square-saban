@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useTexture } from '@react-three/drei';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { AMENITY, PODIUMS, PODIUM_HEIGHT, siteToWorld } from '../data/project';
+import { AMENITY, PODIUMS, PODIUM_HEIGHT, SITE_PX_PER_M, siteToWorld } from '../data/project';
 import treeData from '../data/trees.json';
 import { useStore } from '../store';
 import { windowGlow } from './env';
@@ -80,7 +80,7 @@ function Mall({ roof }: { roof: THREE.Material }) {
     const body = prismPoly(pts, 0, AMENITY.mall.height);
     const { fins } = polyWalls(pts, AMENITY.mall.height, 6);
     const ribs = fins.map((f) => {
-      const g = new THREE.BoxGeometry(0.5, AMENITY.mall.height, 0.5);
+      const g = new THREE.BoxGeometry(0.6, AMENITY.mall.height, 0.6);
       g.rotateY(f.angle);
       g.translate(f.x, AMENITY.mall.height / 2, f.z);
       return g;
@@ -110,33 +110,35 @@ function Church() {
   const m = mats();
   const c = AMENITY.church;
   const [x, z] = siteToWorld(c.center[0], c.center[1]);
-  const [, tz] = siteToWorld(c.towerAt[0], c.towerAt[1]);
-  const [nw, nl] = c.nave;
-  const [tw, tl] = c.transept;
+  const [nw, nl] = c.north;
+  const [sw, sl] = c.south;
+  const H = 11;
+  // gốc toạ độ ở chỗ hai khối gặp nhau: khối Bắc về phía −z, khối Nam (mặt tiền) về phía +z
+  const z0 = (nl - sl) / 2;
   const roofs = useMemo(() => {
-    const a = gable(nw + 1.2, nl + 1, 5.5);
-    a.translate(0, 9, 0);
-    const b = gable(tl + 1.2, tw + 1, 5);
+    const a = gable(sw + 1.2, sl + nl + 1, 6);
+    a.translate(0, H, (sl - nl) / 2);
+    const b = gable(nl * 0.7, nw + 1, 5);
     b.rotateY(Math.PI / 2);
-    b.translate(0, 9, -3);
+    b.translate(0, H, -nl / 2);
     return mergeGeometries([a, b])!;
-  }, [nw, nl, tw, tl]);
+  }, [nw, nl, sw, sl]);
   return (
-    <group position={[x, 0, z]}>
-      <mesh position-y={4.5} material={m.wall} castShadow receiveShadow>
-        <boxGeometry args={[nw, 9, nl]} />
+    <group position={[x, 0, z + z0]}>
+      <mesh position={[0, H / 2, -nl / 2]} material={m.wall} castShadow receiveShadow>
+        <boxGeometry args={[nw, H, nl]} />
       </mesh>
-      <mesh position={[0, 4.5, -3]} material={m.wall} castShadow receiveShadow>
-        <boxGeometry args={[tw, 9, tl]} />
+      <mesh position={[0, H / 2, sl / 2]} material={m.wall} castShadow receiveShadow>
+        <boxGeometry args={[sw, H, sl]} />
       </mesh>
       <mesh geometry={roofs} material={m.tile} castShadow />
-      {/* tháp chuông ở mặt tiền phía Nam */}
-      <group position-z={tz - z}>
-        <mesh position-y={11} material={m.wall} castShadow>
-          <boxGeometry args={[6, 22, 6]} />
+      {/* tháp chuông ở mặt tiền phía Nam (số 9 Nguyễn Công Trứ) */}
+      <group position-z={sl - 3.5}>
+        <mesh position-y={13} material={m.wall} castShadow>
+          <boxGeometry args={[7, 26, 7]} />
         </mesh>
-        <mesh position-y={26} rotation-y={Math.PI / 4} material={m.tile} castShadow>
-          <coneGeometry args={[4.6, 8, 4]} />
+        <mesh position-y={31} rotation-y={Math.PI / 4} material={m.tile} castShadow>
+          <coneGeometry args={[5.4, 10, 4]} />
         </mesh>
       </group>
     </group>
@@ -151,7 +153,7 @@ function Water() {
       {AMENITY.pools.map((p, i) => {
         const [x, z] = siteToWorld(p.c[0], p.c[1]);
         return (
-          <mesh key={i} position={[x, 0.3, z]} rotation-x={-Math.PI / 2} scale={[p.r[0] / 4.9, p.r[1] / 4.9, 1]} material={m.water}>
+          <mesh key={i} position={[x, 0.3, z]} rotation-x={-Math.PI / 2} scale={[p.r[0] / SITE_PX_PER_M, p.r[1] / SITE_PX_PER_M, 1]} material={m.water}>
             <circleGeometry args={[1, 40]} />
           </mesh>
         );

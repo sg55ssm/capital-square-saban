@@ -107,7 +107,7 @@ function CameraRig() {
       const ty = tower.top * 0.52;
       c.setLookAt(wx + ox * far, ty + oy * far, wz + oz * far, wx, ty, wz, true);
     } else {
-      c.setLookAt(-290 * far, 240 * far, 390 * far, -10, 10, 25, true);
+      c.setLookAt(-255 * far, 210 * far, 340 * far, -8, 12, 22, true);
     }
   }, [mode, towerId, floorId, unitId, camera, portrait, photo]);
 

@@ -10,12 +10,12 @@ import { markShadowsDirty } from './env';
  *
  * Hiệu chỉnh (xem CLAUDE.md): chiếu ảnh từ trên xuống (scripts/pano-topdown.mjs) rồi khớp tâm ba sàn
  * đang thi công (Queens C4, Kings C6, Broadway S3) với tâm ba tòa trên mặt bằng tổng thể bằng phép
- * đồng dạng bình phương tối thiểu → độ cao chụp 93 m, lệch hướng −2,9°, sai số nhà thờ An Hải ≈ 6 m.
+ * đồng dạng bình phương tối thiểu → lệch hướng −2,9°; độ cao chụp 80,7 m sau khi sửa tỷ lệ khu đất (SITE_PX_PER_M 4,9 → 5,65).
  */
 const [PX, PZ] = siteToWorld(780, 651);
 export const PANO = {
   /** vị trí flycam trong mô hình (m) */
-  pos: new THREE.Vector3(PX, 93, PZ),
+  pos: new THREE.Vector3(PX, 80.7, PZ),
   /** hướng u = 0.5 của ảnh (≈ Nam) và u = 0.75 (≈ Tây) trong hệ toạ độ mô hình (x, z) */
   axisA: new THREE.Vector2(0.0498, 0.9987),
   axisB: new THREE.Vector2(-0.9987, 0.0498),

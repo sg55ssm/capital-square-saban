@@ -69,7 +69,7 @@ for (let y = 0; y + cp <= H; y += cp)
     const wx = gx0 + px / pxPerM;
     const wz = gz0 + py / pxPerM;
     if (inTower(wx, wz) || inPoly(mall, wx, wz)) continue;
-    if (Math.abs(wx - cx) < 8 && Math.abs(wz - cz) < 24) continue; // mái nhà thờ
+    if (Math.abs(wx - cx) < 15 && Math.abs(wz - cz) < 27) continue; // mái nhà thờ
     const onPodium = podiums.some((p) => inPoly(p, wx, wz));
     const inside = inPoly(site, wx, wz) ? 1 : 0;
     const s = (onPodium ? 1.1 : 1.7) + frac * 1.2 + rnd(n) * 0.6;

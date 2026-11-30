@@ -444,7 +444,7 @@ export function ViewOverlay() {
           <ArrowLeft size={16} /> Về sa bàn
         </button>
         <div className="view-cap">
-          <strong>Điểm chụp flycam · cao 93 m trên công trường</strong>
+          <strong>Điểm chụp flycam · cao khoảng 80 m trên công trường</strong>
           <span>Ảnh 360° chụp tháng 6/2026, các tòa được ghép vào đúng vị trí trên mặt bằng tổng thể. Kéo để nhìn quanh, bấm nhãn để mở một tòa.</span>
           <small>Hình khối và chiều cao tòa là mô phỏng theo phối cảnh, không phải ảnh công trình hoàn thiện.</small>
         </div>
