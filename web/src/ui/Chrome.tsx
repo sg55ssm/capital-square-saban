@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  ArrowLeft, Building2, Camera, Check, Navigation, ChevronDown, ChevronUp, Eye, Images, Link2, Map as MapIcon, Maximize2, Moon, Phone, Sun, Sunset, X,
+  ArrowLeft, Building2, Camera, Check, MapPinned, Navigation, ChevronDown, ChevronUp, Eye, Images, Link2, Map as MapIcon, Maximize2, Moon, Phone, Sun, Sunset, X,
 } from 'lucide-react';
 import {
   ALL_UNITS, DEMO_STATUS, PROJECT, SIDE_META, STATUS_META, TOWERS, TYPES, TYPE_META, fmtArea, findFloor, findTower, findUnit,
@@ -12,8 +12,8 @@ import { useStore, type TimeOfDay } from '../store';
 import { Plan2D } from './Plan2D';
 import { Lightbox } from './Lightbox';
 
-const TIME_ICON: Record<TimeOfDay, typeof Sun> = { photo: Camera, day: Sun, sunset: Sunset, night: Moon };
-const TIME_LABEL: Record<TimeOfDay, string> = { photo: 'Ảnh thật 360° tại công trường', day: 'Ban ngày', sunset: 'Hoàng hôn', night: 'Ban đêm' };
+const TIME_ICON: Record<TimeOfDay, typeof Sun> = { map: MapPinned, photo: Camera, day: Sun, sunset: Sunset, night: Moon };
+const TIME_LABEL: Record<TimeOfDay, string> = { map: 'Bản đồ đường phố', photo: 'Ảnh thật 360° tại công trường', day: 'Ban ngày', sunset: 'Hoàng hôn', night: 'Ban đêm' };
 
 const range = (us: Unit[]) => {
   const a = us.map((u) => u.netArea);
@@ -46,7 +46,7 @@ export function TopBar() {
         ))}
       </nav>
       <div className="tools">
-        <div className="seg" role="group" aria-label="Thời điểm trong ngày">
+        <div className="seg" role="group" aria-label="Nền và thời điểm">
           {(Object.keys(TIME_ICON) as TimeOfDay[]).map((t) => {
             const Icon = TIME_ICON[t];
             return (
@@ -491,6 +491,17 @@ export function MasterPlan() {
   const open = useStore((s) => s.masterOpen);
   if (!open) return null;
   return <Lightbox src="/assets/plans/master.webp" title="Mặt bằng tiện ích tổng thể" onClose={() => useStore.getState().setMasterOpen(false)} />;
+}
+
+/** Ghi nguồn bản đồ (bắt buộc theo giấy phép ODbL của OpenStreetMap). */
+export function MapCredit() {
+  const on = useStore((s) => s.time === 'map' && s.mode !== 'view' && s.mode !== 'drone');
+  if (!on) return null;
+  return (
+    <a className="map-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
+      © OpenStreetMap contributors
+    </a>
+  );
 }
 
 export function Summary() {

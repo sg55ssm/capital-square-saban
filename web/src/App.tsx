@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Scene } from './three/Scene';
-import { FloorRail, Intro, Legend, MasterPlan, Panel, Summary, TopBar, ViewOverlay } from './ui/Chrome';
+import { FloorRail, Intro, Legend, MapCredit, MasterPlan, Panel, Summary, TopBar, ViewOverlay } from './ui/Chrome';
 import { Gallery } from './ui/Gallery';
 import { useStore } from './store';
 
@@ -63,6 +63,7 @@ export default function App() {
       <FloorRail />
       <Panel />
       <Legend />
+      <MapCredit />
       <ViewOverlay />
       <Gallery />
       <MasterPlan />

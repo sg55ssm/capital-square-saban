@@ -49,13 +49,19 @@ Stack: Vite 8 · React 19 · TypeScript · three.js + React Three Fiber + drei +
 - Khối đế: texture vòm nhọn + lam chính nổi khối mỗi 3 m + diềm mái.
 - Muốn giống tuyệt đối phải có file 3D gốc của kiến trúc sư (SketchUp/Revit/3ds Max → GLB); máy này không có GPU NVIDIA/Blender nên không chạy được AI tạo 3D tại chỗ.
 
+## Nền bản đồ đường phố (mặc định, `time: 'map'`)
+
+- `node --experimental-strip-types scripts/bake-map.mjs` tải ~80 ô OpenStreetMap zoom 18 quanh dự án, ghép thành `public/assets/plans/map.webp` và ghi vùng đặt ảnh vào `src/data/map.json` (m, hệ toạ độ mô hình).
+- Mốc khớp: tâm hình bao nhà thờ An Hải trên OSM (16.069196, 108.2298058) ↔ `AMENITY.church.center`; coi Bắc của mặt bằng tổng thể trùng Bắc thật (đường Trần Hưng Đạo lệch < 1°). Chạy lại script sau khi đổi vị trí nhà thờ hoặc `SITE_PX_PER_M`.
+- Trên bản đồ chỉ vẽ phần nền dự án trong `SITE_POLY`; cây ngoài ranh ẩn. Phải giữ dòng ghi nguồn "© OpenStreetMap contributors" (`MapCredit`).
+
 ## Ảnh 360° thật làm bối cảnh (`src/three/Photo.tsx`)
 
 - Ảnh: `source/panorama/DJI_0141.jpg` (flycam 06.2026, ngay trên công trường) → `node scripts/optimize-pano.mjs <file> site` → `public/assets/pano/site-{2048,4096,8192}.webp`.
 - Hiệu chỉnh `PANO`: vị trí flycam = `siteToWorld(780, 651)`, cao 80,7 m (đơn vị mô hình sau khi sửa tỷ lệ), trục ảnh lệch −2,9° so với mặt bằng tổng thể. Cách đo: `node scripts/pano-topdown.mjs` chiếu ảnh từ trên xuống, khớp tâm 3 sàn đang thi công (C4, C6, S3) với tâm tòa trên mặt bằng bằng phép đồng dạng; nhà thờ An Hải lệch ≈ 6 m.
 - Shader chiếu ảnh theo tia từ đúng vị trí flycam lên mặt đất + vòm trời → mặt đất đúng chỗ ở mọi góc; vật cao có sẵn (tòa bên cạnh, cẩu) bị bẹt xuống đất khi camera rời xa điểm chụp.
 - Chế độ `drone` (nút "Điểm chụp flycam"): camera khoá tại vị trí flycam, chỉ xoay → ảnh và mô hình trùng phối cảnh.
-- `time: 'photo'` là mặc định; mặt trời preset `photo` đọc từ ảnh (u ≈ 0.80, cao ≈ 14°).
+- Chọn bằng nút máy ảnh trên thanh công cụ (mặc định giờ là bản đồ); mặt trời preset `photo` đọc từ ảnh (u ≈ 0.80, cao ≈ 14°).
 - Còn 6 ảnh 360° khác trong `source/panorama` (2 ảnh trên sông Hàn) chưa hiệu chỉnh.
 
 ## Hiệu năng (đừng phá)

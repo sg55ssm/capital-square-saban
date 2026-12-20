@@ -225,9 +225,9 @@ function TreeSet({ list, visible }: { list: typeof TREES; visible: boolean }) {
   );
 }
 function Trees() {
-  const photo = useStore((s) => s.time === 'photo');
+  const photo = useStore((s) => s.time === 'photo' || s.time === 'map');
   const [inside, outside] = useMemo(() => [TREES.filter((t) => t[4] === 1), TREES.filter((t) => t[4] === 0)], []);
-  // ngoài ranh khu đất: ở chế độ ảnh thật đã có cây thật trong ảnh
+  // ngoài ranh khu đất: ảnh thật đã có cây thật; trên bản đồ thì cây che mất tên đường
   return (
     <>
       <TreeSet list={inside} visible />

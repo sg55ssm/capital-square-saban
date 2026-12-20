@@ -18,6 +18,13 @@ export interface TimePreset {
 
 /** Hướng Bắc = −Z. Mặt trời chiều ở phía Tây (sông Hàn, −X) như các phối cảnh hoàng hôn. */
 export const TIMES: Record<TimeOfDay, TimePreset> = {
+  // nền bản đồ: sáng đều, bóng đổ nhẹ để chữ trên bản đồ vẫn đọc được
+  map: {
+    label: 'Bản đồ',
+    sun: [-220, 420, 240], sunIntensity: 3.2, sunColor: '#fff6e8',
+    hemi: 1.25, hemiSky: '#e3eeff', hemiGround: '#a9a698',
+    sky: ['#6fa3d8', '#e6eef5'], base: '#e9e6df', exposure: 0.64, windows: 0, env: 1, ground: 1,
+  },
   // mặt trời đọc trên ảnh 360° (u ≈ 0.80, cao ≈ 14°) để bóng đổ cùng chiều với bóng thật
   photo: {
     label: 'Ảnh thật 360°',

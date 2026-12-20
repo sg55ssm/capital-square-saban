@@ -14,6 +14,7 @@ import { TIMES, consumeShadowDirty, markShadowsDirty, windowGlow } from './env';
 import { PANO, PhotoBackdrop } from './Photo';
 import { Amenities } from './Amenities';
 import { GROUND_RECT, GROUND_URL, flatPoly, groundMaterial, toWorldPoly } from './ground';
+import mapRect from '../data/map.json';
 
 
 /** Vị trí camera + hướng nhìn khi "đứng ở cửa sổ" một căn hộ. */
@@ -172,6 +173,26 @@ function Atmosphere() {
   );
   const tmp = useMemo(() => ({ c: new THREE.Color(), v: new THREE.Vector3(), settle: 0 }), []);
   const [photoOn, setPhotoOn] = useState(false);
+  // bản đồ đường phố (OpenStreetMap, ghép sẵn lúc build): nạp khi cần, không chặn lần vẽ đầu
+  const wantMap = time === 'map';
+  const [street, setStreet] = useState<THREE.Texture | null>(null);
+  useEffect(() => {
+    if (!wantMap || street) return;
+    let alive = true;
+    new THREE.TextureLoader().load('/assets/plans/map.webp', (t) => {
+      if (!alive) return;
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 16;
+      setStreet(t);
+      markShadowsDirty(4);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [wantMap, street]);
+  const mapOn = wantMap && !!street;
+  // bản đồ / ảnh thật: chỉ vẽ phần nền dự án trong ranh khu đất, đè lên nền thật
+  const overlay = photoOn || mapOn;
 
   useEffect(() => {
     gl.shadowMap.autoUpdate = false;
@@ -231,21 +252,33 @@ function Atmosphere() {
         <meshBasicMaterial ref={base} color={TIMES.sunset.base} />
       </mesh>
       {/* bệ sa bàn + ảnh mặt bằng tiện ích tổng thể (phía trên ảnh = hướng Bắc = −Z) */}
-      <mesh position={[GROUND_RECT.cx, -1.4, GROUND_RECT.cz]} visible={!photoOn}>
+      <mesh position={[GROUND_RECT.cx, -1.4, GROUND_RECT.cz]} visible={!overlay}>
         <boxGeometry args={[GROUND_RECT.w + 6, 1.2, GROUND_RECT.d + 6]} />
         <meshStandardMaterial color="#0d1b36" roughness={0.6} />
       </mesh>
-      <mesh rotation-x={-Math.PI / 2} position={[GROUND_RECT.cx, 0, GROUND_RECT.cz]} receiveShadow visible={!photoOn} material={ground}>
+      <mesh rotation-x={-Math.PI / 2} position={[GROUND_RECT.cx, 0, GROUND_RECT.cz]} receiveShadow visible={!overlay} material={ground}>
         <planeGeometry args={[GROUND_RECT.w, GROUND_RECT.d]} />
       </mesh>
       {/* ghép lên ảnh 360° thật: chỉ phần nền trong ranh khu đất, đè lên công trường */}
-      <mesh geometry={sitePatch} material={ground} visible={photoOn} />
+      <mesh geometry={sitePatch} material={ground} visible={overlay} receiveShadow={mapOn} />
+      {/* bản đồ đường phố thật, đặt theo toạ độ địa lý (mốc khớp: nhà thờ An Hải) */}
+      {street && (
+        <mesh
+          rotation-x={-Math.PI / 2}
+          position={[(mapRect.x0 + mapRect.x1) / 2, -0.05, (mapRect.z0 + mapRect.z1) / 2]}
+          receiveShadow
+          visible={mapOn}
+        >
+          <planeGeometry args={[mapRect.x1 - mapRect.x0, mapRect.z1 - mapRect.z0]} />
+          <meshStandardMaterial map={street} color="#cfcfcf" roughness={1} metalness={0} />
+        </mesh>
+      )}
     </>
   );
 }
 
 function Compass() {
-  const show = useStore((s) => s.mode === 'site' && s.time !== 'photo');
+  const show = useStore((s) => s.mode === 'site' && s.time !== 'photo' && s.time !== 'map');
   if (!show) return null;
   const tag = (pos: [number, number, number], text: string, sub: string) => (
     <Html position={pos} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>

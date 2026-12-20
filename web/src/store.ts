@@ -3,8 +3,8 @@ import { findUnit, type Status, type TowerId, type UnitType } from './data/proje
 
 /** site = toàn khu · tower = một tòa · floor = một tầng (tách tầng) · view = đứng ở cửa sổ căn hộ */
 export type Mode = 'site' | 'tower' | 'floor' | 'view' | 'drone';
-/** 'photo' = bối cảnh là ảnh 360° flycam chụp thật tại công trường */
-export type TimeOfDay = 'photo' | 'day' | 'sunset' | 'night';
+/** 'map' = các tòa đặt trên bản đồ đường phố (mặc định) · 'photo' = bối cảnh là ảnh 360° flycam chụp thật tại công trường */
+export type TimeOfDay = 'map' | 'photo' | 'day' | 'sunset' | 'night';
 
 interface State {
   mode: Mode;
@@ -49,7 +49,7 @@ export const useStore = create<State>((set, get) => ({
   hoverTowerId: null,
   hoverFloorId: null,
   hoverUnitId: null,
-  time: 'photo',
+  time: 'map',
   typeFilter: 'all',
   statusFilter: 'all',
   ready: false,

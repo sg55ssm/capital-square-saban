@@ -246,6 +246,12 @@ ul { list-style: none; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .legend i { width: 10px; height: 10px; border-radius: 3px; }
 
+.map-credit {
+  position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); z-index: 9; padding: 2px 9px; border-radius: 999px;
+  font-size: 11px; color: #1d2b44; background: rgb(255 255 255 / 0.82); white-space: nowrap;
+}
+.map-credit:hover { text-decoration: underline; }
+
 /* ---------- xem tầm nhìn ---------- */
 .view-ui { position: absolute; inset: 0; z-index: 25; pointer-events: none; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; }
 .view-ui > * { pointer-events: auto; }
