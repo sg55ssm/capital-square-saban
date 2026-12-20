@@ -7,7 +7,8 @@ import { AMENITY, PODIUMS, PODIUM_HEIGHT, SITE_PX_PER_M, siteToWorld } from '../
 import treeData from '../data/trees.json';
 import { useStore } from '../store';
 import { windowGlow } from './env';
-import { ARCADE_BAY, PALETTE, podiumTextures } from './facade';
+import { PALETTE } from './facade';
+import { ARCADE_BAY, SKIN, podiumTextures } from './skin';
 import { GROUND_URL, flatPoly, groundMaterial, polyWalls, prismPoly, toWorldPoly } from './ground';
 
 const TREES = treeData as [number, number, number, number, number][];
@@ -17,15 +18,17 @@ function make() {
   const pod = podiumTextures();
   return {
     podium: new THREE.MeshStandardMaterial({
-      map: pod.map, emissiveMap: pod.emissive, emissive: new THREE.Color(PALETTE.warm), emissiveIntensity: 0.1, roughness: 0.55, metalness: 0.1,
+      map: pod.map, normalMap: pod.normal, roughnessMap: pod.orm, metalnessMap: pod.orm,
+      emissiveMap: pod.emissive, emissive: new THREE.Color(PALETTE.warm), emissiveIntensity: 0.1, roughness: 1, metalness: 1, envMapIntensity: 1.1,
     }),
     white: new THREE.MeshStandardMaterial({ color: PALETTE.white, roughness: 0.62 }),
+    fin: new THREE.MeshStandardMaterial({ color: SKIN.champagne, roughness: 0.38, metalness: 0.55, envMapIntensity: 1.1 }),
     mall: new THREE.MeshStandardMaterial({ color: '#cfc9bc', roughness: 0.5, metalness: 0.15, emissive: new THREE.Color(PALETTE.warm), emissiveIntensity: 0 }),
     water: new THREE.MeshStandardMaterial({ color: '#35b9dd', roughness: 0.06, metalness: 0.25, emissive: new THREE.Color('#1c8fc0'), emissiveIntensity: 0.25, envMapIntensity: 1.6 }),
     wall: new THREE.MeshStandardMaterial({ color: '#e9dfca', roughness: 0.8 }),
     tile: new THREE.MeshStandardMaterial({ color: '#9b4a33', roughness: 0.75, side: THREE.DoubleSide }),
     gold: new THREE.MeshStandardMaterial({ color: '#e7c27a', roughness: 0.3, metalness: 0.6, emissive: new THREE.Color('#ffcf7a'), emissiveIntensity: 0.3 }),
-    canopy: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, flatShading: true }),
+    canopy: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1 }),
     trunk: new THREE.MeshStandardMaterial({ color: '#6a5140', roughness: 1 }),
   };
 }
@@ -35,7 +38,7 @@ function Glow() {
   useFrame(() => {
     const m = mats();
     const w = windowGlow.value;
-    m.podium.emissiveIntensity = 0.1 + w * 1.15;
+    m.podium.emissiveIntensity = 0.04 + w * w * 0.75; // cửa hàng chỉ rực sáng khi trời tối
     m.mall.emissiveIntensity = w * 0.35;
     m.water.emissiveIntensity = 0.25 + w * 1.4;
     m.gold.emissiveIntensity = 0.3 + w * 2.2;
@@ -50,8 +53,9 @@ function Podium({ pts, roof }: { pts: [number, number][]; roof: THREE.Material }
   const geo = useMemo(() => {
     const { walls, fins } = polyWalls(pts, h, ARCADE_BAY);
     // lam chính nổi khối ở ranh mỗi nhịp + diềm mái chạy quanh
-    const parts: THREE.BufferGeometry[] = fins.map((f) => {
-      const g = new THREE.BoxGeometry(0.42, h - 0.6, 0.6);
+    // trụ đặc lớn mỗi 5 nhịp (như phối cảnh); lam hình chạc giữa các trụ nằm trong texture
+    const parts: THREE.BufferGeometry[] = fins.filter((_, i) => i % 5 === 0).map((f) => {
+      const g = new THREE.BoxGeometry(1.1, h - 0.6, 0.8);
       g.rotateY(f.angle);
       g.translate(f.x, (h - 0.6) / 2, f.z);
       return g.toNonIndexed();
@@ -65,7 +69,7 @@ function Podium({ pts, roof }: { pts: [number, number][]; roof: THREE.Material }
   return (
     <group>
       <mesh geometry={geo.walls} material={m.podium} castShadow receiveShadow />
-      <mesh geometry={geo.trim} material={m.white} castShadow receiveShadow />
+      <mesh geometry={geo.trim} material={m.fin} castShadow receiveShadow />
       {/* mái khối đế in đúng phần cảnh quan vườn mái trên mặt bằng tổng thể */}
       <mesh geometry={geo.roof} material={roof} receiveShadow />
     </group>
@@ -192,7 +196,7 @@ function Landmarks() {
 }
 
 /* ------------------------------------------------------------ cây xanh (vị trí nhận diện từ ảnh mặt bằng) */
-const canopyGeo = new THREE.IcosahedronGeometry(1, 1);
+const canopyGeo = new THREE.IcosahedronGeometry(1, 2);
 const trunkGeo = new THREE.CylinderGeometry(0.16, 0.22, 1, 5);
 const GREENS = ['#2f5a2c', '#3a6a33', '#467a3a', '#335f30', '#4f8442'].map((c) => new THREE.Color(c));
 

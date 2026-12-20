@@ -42,12 +42,14 @@ Stack: Vite 8 · React 19 · TypeScript · three.js + React Three Fiber + drei +
 - Cây: `node --experimental-strip-types scripts/detect-trees.mjs` nhận diện tán cây trên ảnh nền → `src/data/trees.json` (chạy lại sau khi đổi ảnh nền / khối đế / vị trí tòa).
 - Ghép ảnh 360°: chỉ phần nền trong `SITE_POLY` được vẽ đè lên ảnh thật; cây ngoài ranh bị ẩn.
 
-## Mặt đứng (đọc từ phối cảnh 07.jpg / CAM3 / CS23)
+## Mặt đứng (đọc từ cận cảnh 07.jpg, 02.jpg, 06.jpg) — `facade.ts` + `skin.ts`
 
-- Mỗi tòa = các khối đứng (`bays` trong `project.ts`) ngăn bằng khe tối `SLOT`; mỗi khối có khung trắng: trụ suốt chiều cao nối mái cong (`crownGeometry`), chỗ hai khối gặp nhau tạo chữ V.
-- Dải ban công trắng bo góc cao `BAND` + viền LED; thân tầng là texture gỗ lam dọc xen kính khung tối; 2 tầng kính penthouse dưới mái.
-- Khối đế: texture vòm nhọn + lam chính nổi khối mỗi 3 m + diềm mái.
-- Muốn giống tuyệt đối phải có file 3D gốc của kiến trúc sư (SketchUp/Revit/3ds Max → GLB); máy này không có GPU NVIDIA/Blender nên không chạy được AI tạo 3D tại chỗ.
+- Mỗi tòa = các khối đứng (`bays` trong `project.ts`) ngăn bằng khe bê tông `SLOT`, mép mỗi khối có trụ trắng rộng 1,2 m với LED dọc.
+- Mỗi tầng: sàn + lan can đặc trắng bo góc cao `BAND` = 1,05 m (≈ 1/3 tầng) có viền LED, trần ban công màu gỗ (gộp vào hình "trắng" bằng màu đỉnh, không thêm draw call).
+- `skin.ts`: texture thân tầng (ốp gỗ ván dọc 0,55 m, cửa sổ khung tối 2 × 3, cửa kính lùa) kèm bản đồ pháp tuyến + nhám/kim loại; penthouse kính đố đồng; `crownGeometry` = mái dốc một chiều có cánh uốn ở khối biên, mái vòm thoải ở khối giữa; khối đế lam champagne hình chạc trong texture + trụ đặc mỗi 5 nhịp.
+- Phản chiếu: `RealReflections` trong `Scene.tsx` dùng ảnh 360° thật bản 2K làm `scene.environment` (xoay −90° cho khớp hướng).
+- Các hàm texture/crown cũ trong `facade.ts` không còn được gọi.
+- Muốn giống tuyệt đối vẫn cần file 3D gốc của kiến trúc sư (SketchUp/Revit/3ds Max → GLB); máy này không có GPU NVIDIA/Blender nên không chạy được AI tạo 3D tại chỗ.
 
 ## Nền bản đồ đường phố (mặc định, `time: 'map'`)
 

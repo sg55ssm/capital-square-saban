@@ -297,6 +297,32 @@ function Compass() {
   );
 }
 
+/**
+ * Môi trường phản chiếu = ảnh 360° flycam thật (bản 2K): kính và kim loại phản chiếu đúng bầu trời,
+ * sông Hàn và thành phố quanh dự án. Xoay −90° để hướng Nam của ảnh trùng +Z của mô hình.
+ */
+function RealReflections() {
+  const { scene } = useThree();
+  useEffect(() => {
+    let alive = true;
+    let tex: THREE.Texture | null = null;
+    new THREE.TextureLoader().load('/assets/pano/site-2048.webp', (t) => {
+      if (!alive) return t.dispose();
+      t.mapping = THREE.EquirectangularReflectionMapping;
+      t.colorSpace = THREE.SRGBColorSpace;
+      tex = t;
+      scene.environment = t;
+      scene.environmentRotation.set(0, -Math.PI / 2 - 0.05, 0);
+    });
+    return () => {
+      alive = false;
+      if (tex && scene.environment === tex) scene.environment = null;
+      tex?.dispose();
+    };
+  }, [scene]);
+  return null;
+}
+
 function Reflections() {
   return (
     <Environment resolution={128} frames={1}>
@@ -328,6 +354,7 @@ export function Scene() {
       <Suspense fallback={null}>
         <Atmosphere />
         <Reflections />
+        <RealReflections />
         <Towers />
         <Amenities />
         <Compass />

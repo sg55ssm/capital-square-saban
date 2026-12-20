@@ -7,13 +7,27 @@ import { CONTEXT, PODIUM_HEIGHT, TOWERS, siteToWorld, towerWorld, type ContextTo
 import { useStore } from '../store';
 import {
   BALCONY, BAND, BAY, BAYS, FLOOR_H, PALETTE, PENTHOUSE, SLAB, SLOT,
-  crownGeometry, extrudeUp, penthouseTextures, roundedRect, slots, towerTextures, volumes, wallGeometry,
+  extrudeUp, roundedRect, slots, volumes, wallGeometry,
 } from './facade';
+import { SKIN, crownGeometry, penthouseTextures, towerTextures } from './skin';
 import { markShadowsDirty, windowGlow } from './env';
 import { FloorUnits } from './FloorUnits';
 
 const LIFT = 30;
 const TILE = BAY * BAYS;
+const PIL = 1.2; // bề rộng trụ trắng
+
+/** Gán màu đỉnh cho cả hình (vật liệu trắng nhân với màu này) — để gộp nhiều chi tiết khác màu vào một draw call. */
+function tint<T extends THREE.BufferGeometry>(g: T, color: string): T {
+  const c = new THREE.Color(color);
+  const n = g.getAttribute('position').count;
+  const a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3);
+  g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+  return g;
+}
+/** màu trần gỗ chia cho màu trắng nền (vì màu đỉnh nhân với màu vật liệu) */
+const SOFFIT_TINT = '#' + new THREE.Color(SKIN.soffit).multiplyScalar(1.05).getHexString();
 
 /* ------------------------------------------------------------ vật liệu dùng chung */
 let SHARED: ReturnType<typeof makeShared> | null = null;
@@ -24,24 +38,26 @@ function makeShared() {
   const warm = () => new THREE.Color(PALETTE.warm);
   const body = (o = 1) =>
     new THREE.MeshStandardMaterial({
-      map: sale.map, emissiveMap: sale.emissive, emissive: warm(), emissiveIntensity: 0,
-      metalness: 0.45, roughness: 0.28, envMapIntensity: 1.3, transparent: o < 1, opacity: o, depthWrite: o === 1,
+      map: sale.map, normalMap: sale.normal, roughnessMap: sale.orm, metalnessMap: sale.orm,
+      emissiveMap: sale.emissive, emissive: warm(), emissiveIntensity: 0,
+      metalness: 1, roughness: 1, envMapIntensity: 1.25, transparent: o < 1, opacity: o, depthWrite: o === 1,
     });
   const white = (o = 1) =>
-    new THREE.MeshStandardMaterial({ color: PALETTE.white, roughness: 0.62, metalness: 0, transparent: o < 1, opacity: o, depthWrite: o === 1 });
+    new THREE.MeshStandardMaterial({ color: PALETTE.white, vertexColors: true, roughness: 0.62, metalness: 0, transparent: o < 1, opacity: o, depthWrite: o === 1 });
   const slot = (o = 1) =>
-    new THREE.MeshStandardMaterial({ color: PALETTE.slot, roughness: 0.25, metalness: 0.7, envMapIntensity: 1.2, transparent: o < 1, opacity: o, depthWrite: o === 1 });
+    new THREE.MeshStandardMaterial({ color: SKIN.concrete, roughness: 0.85, metalness: 0, transparent: o < 1, opacity: o, depthWrite: o === 1 });
   return {
     body: body(), bodyGhost: body(0.99),
     white: white(), whiteGhost: white(0.99),
     slot: slot(), slotGhost: slot(0.99),
     led: new THREE.MeshStandardMaterial({ color: '#fff6e6', emissive: new THREE.Color(PALETTE.led), emissiveIntensity: 0.9 }),
     context: new THREE.MeshStandardMaterial({
-      map: ctx.map, emissiveMap: ctx.emissive, emissive: warm(), emissiveIntensity: 0,
-      color: '#c9ccd2', metalness: 0.3, roughness: 0.45, envMapIntensity: 0.9,
+      map: ctx.map, normalMap: ctx.normal, roughnessMap: ctx.orm, metalnessMap: ctx.orm,
+      emissiveMap: ctx.emissive, emissive: warm(), emissiveIntensity: 0,
+      color: '#d6d8dc', metalness: 1, roughness: 1, envMapIntensity: 1,
     }),
     penthouse: new THREE.MeshStandardMaterial({
-      map: pent.map, emissiveMap: pent.emissive, emissive: warm(), emissiveIntensity: 0, metalness: 0.6, roughness: 0.15, envMapIntensity: 1.5,
+      map: pent.map, emissiveMap: pent.emissive, emissive: warm(), emissiveIntensity: 0, metalness: 0.65, roughness: 0.06, envMapIntensity: 1.4,
     }),
     hover: new THREE.MeshBasicMaterial({ color: '#f2b24a', transparent: true, opacity: 0.4, depthWrite: false }),
     halo: new THREE.MeshBasicMaterial({ color: '#f2c15e', transparent: true, opacity: 0, depthWrite: false, side: THREE.BackSide }),
@@ -55,9 +71,9 @@ function FacadeGlow() {
   useFrame((_, dt) => {
     const m = shared();
     const w = windowGlow.value;
-    m.body.emissiveIntensity = m.bodyGhost.emissiveIntensity = w * 1.05;
+    m.body.emissiveIntensity = m.bodyGhost.emissiveIntensity = w * 0.8;
     m.context.emissiveIntensity = w * 0.85;
-    m.led.emissiveIntensity = 0.55 + w * 3.4;
+    m.led.emissiveIntensity = 0.7 + w * 5;
     m.penthouse.emissiveIntensity = Math.max(0, w - 0.35) * 1.1;
     const ghost = useStore.getState().mode === 'floor' ? 0.1 : 1;
     const o = m.bodyGhost.opacity + (ghost - m.bodyGhost.opacity) * Math.min(1, dt * 5);
@@ -75,7 +91,7 @@ function Crown({ w, d, bays, ...ev }: { w: number; d: number; bays: number[] } &
     const vols = volumes(w, bays);
     const built = vols.map((v) => crownGeometry(v, d));
     const deck = extrudeUp(roundedRect(w + BALCONY * 2, d + BALCONY * 2, 1.5), BAND);
-    const frame = mergeGeometries([...built.map((b) => b.frame), deck])!;
+    const frame = tint(mergeGeometries([...built.map((b) => b.frame), deck])!, '#ffffff');
     const glass = mergeGeometries(built.map((b) => b.glass))!;
     const dark = slots(w, bays).map((x) => {
       const g = new THREE.BoxGeometry(SLOT + 0.2, PENTHOUSE * 0.8, d + BALCONY);
@@ -102,26 +118,39 @@ function useFloorGeometry(tower: Tower) {
     const body = wallGeometry(w, d, FLOOR_H, TILE, FLOOR_H);
     const sx = slots(w, tower.bays);
     // sàn ban công bo góc + gờ ban công + trụ trắng ở mép các khối đứng
-    const white: THREE.BufferGeometry[] = [extrudeUp(roundedRect(ow, od, 1.5), SLAB)];
+    const white: THREE.BufferGeometry[] = [tint(extrudeUp(roundedRect(ow, od, 1.5), SLAB), '#ffffff')];
     const ring = roundedRect(ow, od, 1.5);
-    ring.holes.push(roundedRect(ow - 0.4, od - 0.4, 1.3));
-    white.push(extrudeUp(ring, BAND));
+    ring.holes.push(roundedRect(ow - 0.44, od - 0.44, 1.28));
+    white.push(tint(extrudeUp(ring, BAND), '#ffffff'));
+    // trần ban công ốp gỗ: tấm mỏng ngay dưới sàn, nhìn từ dưới lên thấy màu gỗ như phối cảnh
+    const soffit = extrudeUp(roundedRect(ow - 0.5, od - 0.5, 1.25), 0.05);
+    soffit.translate(0, -0.05, 0);
+    white.push(tint(soffit, SOFFIT_TINT));
     const dark: THREE.BufferGeometry[] = [];
+    // dải LED dọc ở mép trụ (phối cảnh: trụ trắng có viền sáng chạy suốt chiều cao)
+    const strips: THREE.BufferGeometry[] = [];
+    const strip = (x: number, z: number) => {
+      const g = new THREE.BoxGeometry(0.09, FLOOR_H, 0.09);
+      g.translate(x, FLOOR_H / 2, z);
+      strips.push(g.toNonIndexed());
+    };
     const box = (list: THREE.BufferGeometry[], bw: number, bd: number, x: number, z: number) => {
       const g = new THREE.BoxGeometry(bw, FLOOR_H, bd);
       g.translate(x, FLOOR_H / 2, z);
-      list.push(g.toNonIndexed());
+      list.push(tint(g.toNonIndexed(), '#ffffff'));
     };
     const pd = BALCONY + 0.3;
     for (const s of [-1, 1]) {
       const z = s * (d / 2 + pd / 2);
       for (const x of sx) {
-        box(white, 0.9, pd, x - SLOT / 2, z);
-        box(white, 0.9, pd, x + SLOT / 2, z);
-        box(dark, SLOT - 0.9, pd + 0.1, x, z);
+        box(white, PIL, pd, x - SLOT / 2, z);
+        box(white, PIL, pd, x + SLOT / 2, z);
+        box(dark, SLOT - PIL, pd - 0.5, x, z - s * 0.3);
+        strip(x - SLOT / 2 - PIL / 2, s * (d / 2 + pd));
+        strip(x + SLOT / 2 + PIL / 2, s * (d / 2 + pd));
       }
-      box(white, 0.9, pd, -w / 2 + 0.3, z);
-      box(white, 0.9, pd, w / 2 - 0.3, z);
+      box(white, PIL, pd, -w / 2 + 0.45, z);
+      box(white, PIL, pd, w / 2 - 0.45, z);
       // mặt hồi: hai trụ kẹp một khe tối ở giữa
       const x = s * (w / 2 + pd / 2);
       box(white, pd, 0.8, x, -1.7);
@@ -130,8 +159,9 @@ function useFloorGeometry(tower: Tower) {
     }
     const ledS = roundedRect(ow + 0.16, od + 0.16, 1.58);
     ledS.holes.push(roundedRect(ow, od, 1.5));
-    const led = extrudeUp(ledS, 0.13);
-    led.translate(0, BAND * 0.42, 0);
+    const ledRing = extrudeUp(ledS, 0.11);
+    ledRing.translate(0, BAND * 0.3, 0);
+    const led = mergeGeometries([ledRing, ...strips])!;
     return {
       body,
       white: mergeGeometries(white)!,
